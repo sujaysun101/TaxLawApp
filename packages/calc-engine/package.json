@@ -12,12 +12,14 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsc && node --test dist/wage-only.test.js"
   },
   "dependencies": {
     "@filex/tax-schemas": "*"
   },
   "devDependencies": {
+    "@types/node": "20.12.7",
     "typescript": "5.4.5"
   }
 }

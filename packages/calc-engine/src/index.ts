@@ -1,82 +1,151 @@
 import type { FilingStatus, ReturnSnapshot } from "@filex/tax-schemas";
 
 /**
- * ILLUSTRATIVE ONLY. Not tax advice, not a Form 1040, and not a number anyone
- * should file. Round toy constants stand in for a real year-versioned rule pack.
+ * Wage-only federal income tax for tax year 2024.
+ *
+ * Ordinary rate schedule and standard deduction from Rev. Proc. 2023-34
+ * §§ 3.01 and 3.15 (single and married filing jointly only).
+ * Wages minus the standard deduction, then the ordinary brackets.
+ * No credits, no other income, and no extra standard deduction for age or blindness.
+ *
+ * The result is a wage-only estimate, not a filed return and not tax advice.
+ * Tax is rounded to the nearest dollar (half up), the same whole-dollar
+ * convention as Form 1040. This is the rate schedule, not the under-$100,000 tax table.
  */
 
-export const ILLUSTRATIVE_DISCLAIMER =
-  "Illustrative estimate only. This is not tax advice, not a completed Form 1040, and it has not been filed with the IRS.";
+export const WAGE_ONLY_LABEL = "wage-only estimate, not a filed return.";
 
-/** Toy standard deductions. These are demo round numbers, not IRS amounts. */
-const TOY_STANDARD_DEDUCTION: Record<FilingStatus, number> = {
-  single: 14_000,
-  married_filing_jointly: 28_000,
-  married_filing_separately: 14_000,
-  head_of_household: 21_000,
-  qualifying_surviving_spouse: 28_000,
+export const STANDARD_DEDUCTION_2024 = {
+  single: 14_600,
+  married_filing_jointly: 29_200,
+} as const;
+
+export type WageOnlyFilingStatus = keyof typeof STANDARD_DEDUCTION_2024;
+
+/** IRS base tax at the bracket floor, in cents, including the half-dollar amounts. */
+interface Bracket {
+  /** Taxable income in cents must be greater than this to use the bracket. */
+  overCents: number;
+  baseTaxCents: number;
+  ratePercent: number;
+}
+
+const SINGLE_BRACKETS: readonly Bracket[] = [
+  { overCents: 0, baseTaxCents: 0, ratePercent: 10 },
+  { overCents: 1_160_000, baseTaxCents: 116_000, ratePercent: 12 },
+  { overCents: 4_715_000, baseTaxCents: 542_600, ratePercent: 22 },
+  { overCents: 10_052_500, baseTaxCents: 1_716_850, ratePercent: 24 },
+  { overCents: 19_195_000, baseTaxCents: 3_911_050, ratePercent: 32 },
+  { overCents: 24_372_500, baseTaxCents: 5_567_850, ratePercent: 35 },
+  { overCents: 60_935_000, baseTaxCents: 18_364_725, ratePercent: 37 },
+];
+
+const MARRIED_FILING_JOINTLY_BRACKETS: readonly Bracket[] = [
+  { overCents: 0, baseTaxCents: 0, ratePercent: 10 },
+  { overCents: 2_320_000, baseTaxCents: 232_000, ratePercent: 12 },
+  { overCents: 9_430_000, baseTaxCents: 1_085_200, ratePercent: 22 },
+  { overCents: 20_105_000, baseTaxCents: 3_433_700, ratePercent: 24 },
+  { overCents: 38_390_000, baseTaxCents: 7_822_100, ratePercent: 32 },
+  { overCents: 48_745_000, baseTaxCents: 11_135_700, ratePercent: 35 },
+  { overCents: 73_120_000, baseTaxCents: 19_666_950, ratePercent: 37 },
+];
+
+const BRACKETS: Record<WageOnlyFilingStatus, readonly Bracket[]> = {
+  single: SINGLE_BRACKETS,
+  married_filing_jointly: MARRIED_FILING_JOINTLY_BRACKETS,
 };
 
-/** Toy dollars removed from tax per dependent. Not the Child Tax Credit. */
-const TOY_DEPENDENT_CREDIT = 200;
-
-export interface IllustrativeFederalResult {
-  illustrative: true;
-  disclaimer: string;
+export interface WageOnlyFederalResult {
+  wageOnly: true;
+  label: typeof WAGE_ONLY_LABEL;
   taxYear: 2024;
-  filingStatus: FilingStatus;
+  filingStatus: WageOnlyFilingStatus;
   totalWages: number;
   federalWithholding: number;
-  toyStandardDeduction: number;
-  toyDependentCredit: number;
+  standardDeduction: number;
   taxableIncome: number;
-  illustrativeTax: number;
-  /** Positive: toy refund. Negative: toy balance due. */
+  /** Ordinary income tax in whole dollars. No credits are applied. */
+  incomeTax: number;
+  /** Positive: refund. Negative: amount due. */
   refundOrAmountDue: number;
 }
 
-function roundDollars(amount: number): number {
-  return Math.round(amount * 100) / 100;
+export function isWageOnlyFilingStatus(
+  status: FilingStatus
+): status is WageOnlyFilingStatus {
+  return status === "single" || status === "married_filing_jointly";
 }
 
-/**
- * Two toy brackets: 10% of the first $10,000 of taxable income, 20% above that.
- * Not the Internal Revenue Code rate schedule.
- */
-function toyBracketTax(taxableIncome: number): number {
-  const firstBand = Math.min(taxableIncome, 10_000);
-  const remainder = Math.max(0, taxableIncome - 10_000);
-  return firstBand * 0.1 + remainder * 0.2;
+function toCents(dollars: number): number {
+  return Math.round(dollars * 100);
 }
 
-export function computeIllustrativeFederal(
+function fromCents(cents: number): number {
+  return cents / 100;
+}
+
+function applicableBracket(
+  taxableCents: number,
+  brackets: readonly Bracket[]
+): Bracket {
+  let chosen = brackets[0];
+  for (const bracket of brackets) {
+    if (taxableCents > bracket.overCents) chosen = bracket;
+  }
+  return chosen;
+}
+
+/** Nearest dollar, half up, from an exact hundredths-of-a-cent total. */
+function roundHalfUpToDollar(hundredthsOfACent: number): number {
+  if (hundredthsOfACent <= 0) return 0;
+  return Math.floor((hundredthsOfACent + 5_000) / 10_000);
+}
+
+function incomeTaxDollars(taxableCents: number, bracket: Bracket): number {
+  const excessCents = taxableCents - bracket.overCents;
+  const hundredths =
+    bracket.baseTaxCents * 100 + excessCents * bracket.ratePercent;
+  return roundHalfUpToDollar(hundredths);
+}
+
+export function computeWageOnlyFederal(
   snapshot: ReturnSnapshot
-): IllustrativeFederalResult {
-  const totalWages = snapshot.w2s.reduce((sum, form) => sum + form.wages, 0);
-  const federalWithholding = snapshot.w2s.reduce(
-    (sum, form) => sum + form.federalWithholding,
+): WageOnlyFederalResult {
+  if (!isWageOnlyFilingStatus(snapshot.filingStatus)) {
+    throw new Error(
+      "Wage-only estimate supports single and married filing jointly only."
+    );
+  }
+
+  const wagesCents = snapshot.w2s.reduce(
+    (sum, form) => sum + toCents(form.wages),
     0
   );
-  const toyStandardDeduction = TOY_STANDARD_DEDUCTION[snapshot.filingStatus];
-  const taxableIncome = Math.max(0, totalWages - toyStandardDeduction);
-  const toyDependentCredit = snapshot.dependentCount * TOY_DEPENDENT_CREDIT;
-  const illustrativeTax = Math.max(
-    0,
-    toyBracketTax(taxableIncome) - toyDependentCredit
+  const withholdingCents = snapshot.w2s.reduce(
+    (sum, form) => sum + toCents(form.federalWithholding),
+    0
   );
-  const refundOrAmountDue = federalWithholding - illustrativeTax;
+  const standardDeductionCents = toCents(
+    STANDARD_DEDUCTION_2024[snapshot.filingStatus]
+  );
+  const taxableCents = Math.max(0, wagesCents - standardDeductionCents);
+  const bracket = applicableBracket(
+    taxableCents,
+    BRACKETS[snapshot.filingStatus]
+  );
+  const incomeTax = incomeTaxDollars(taxableCents, bracket);
+  const refundCents = withholdingCents - incomeTax * 100;
 
   return {
-    illustrative: true,
-    disclaimer: ILLUSTRATIVE_DISCLAIMER,
+    wageOnly: true,
+    label: WAGE_ONLY_LABEL,
     taxYear: snapshot.taxYear,
     filingStatus: snapshot.filingStatus,
-    totalWages: roundDollars(totalWages),
-    federalWithholding: roundDollars(federalWithholding),
-    toyStandardDeduction,
-    toyDependentCredit,
-    taxableIncome: roundDollars(taxableIncome),
-    illustrativeTax: roundDollars(illustrativeTax),
-    refundOrAmountDue: roundDollars(refundOrAmountDue),
+    totalWages: fromCents(wagesCents),
+    federalWithholding: fromCents(withholdingCents),
+    standardDeduction: fromCents(standardDeductionCents),
+    taxableIncome: fromCents(taxableCents),
+    incomeTax,
+    refundOrAmountDue: fromCents(refundCents),
   };
 }

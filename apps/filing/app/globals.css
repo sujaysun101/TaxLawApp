@@ -1,53 +1,89 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 * {
   box-sizing: border-box;
 }
 
 body {
-  background: #f4f0e8;
-  color: #1c1917;
+  margin: 0;
+  background: #f6f7f9;
 }
 
-@layer components {
-  .field {
-    width: 100%;
-    border-radius: 0.6rem;
-    border: 1px solid #d6d3d1;
-    background: #fff;
-    padding: 0.55rem 0.75rem;
-    font-size: 1rem;
-  }
+.filing-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
 
-  .field:focus {
-    outline: 2px solid #1c1917;
-    outline-offset: 1px;
-  }
+.filing-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
 
-  .btn-primary,
-  .btn-secondary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    border-radius: 999px;
-    padding: 0.55rem 1rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
+.filing-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  font-size: 12px;
+}
 
-  .btn-primary {
-    background: #1c1917;
-    color: #fafaf9;
-  }
+.filing-step-bar {
+  display: block;
+  height: 4px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: #d3d8de;
+}
 
-  .btn-primary:disabled {
-    opacity: 0.6;
-  }
+.filing-step-bar.is-reached {
+  background: #2d72d2;
+}
 
-  .btn-secondary {
-    background: transparent;
-    color: #44403c;
+.filing-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.filing-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+}
+
+.filing-fact {
+  padding: 8px 10px;
+  background: rgba(143, 153, 168, 0.15);
+  border-radius: 3px;
+}
+
+.filing-fact dt {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5f6b7c;
+}
+
+.filing-fact dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.filing-amount {
+  margin-top: 4px;
+  font-size: 32px;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .filing-facts {
+    grid-template-columns: 1fr;
   }
 }

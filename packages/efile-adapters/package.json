@@ -12,13 +12,15 @@
   },
   "scripts": {
     "build": "tsc",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsc && node --test dist/column-tax.test.js"
   },
   "dependencies": {
     "@filex/calc-engine": "*",
     "@filex/tax-schemas": "*"
   },
   "devDependencies": {
+    "@types/node": "20.12.7",
     "typescript": "5.4.5"
   }
 }

@@ -1,25 +1,24 @@
 "use server";
 
-import { computeIllustrativeFederal } from "@filex/calc-engine";
-import { createColumnTaxProvider } from "@filex/efile-adapters";
+import { computeWageOnlyFederal } from "@filex/calc-engine";
+import type { WageOnlyFederalResult } from "@filex/calc-engine";
+import {
+  createColumnTaxProvider,
+  type EfileSubmissionResult,
+} from "@filex/efile-adapters";
 import { returnSnapshotSchema, type ReturnSnapshot } from "@filex/tax-schemas";
-import type { EfileSubmissionResult } from "@filex/efile-adapters";
-import type { IllustrativeFederalResult } from "@filex/calc-engine";
 
-export interface SubmitIllustrativeReturn {
-  result: IllustrativeFederalResult;
+export interface SubmitWageOnlyReturn {
+  result: WageOnlyFederalResult;
   submission: EfileSubmissionResult;
 }
 
-export async function submitIllustrativeReturn(
+export async function submitWageOnlyReturn(
   input: ReturnSnapshot
-): Promise<SubmitIllustrativeReturn> {
+): Promise<SubmitWageOnlyReturn> {
   const snapshot = returnSnapshotSchema.parse(input);
-  const result = computeIllustrativeFederal(snapshot);
+  const result = computeWageOnlyFederal(snapshot);
   const provider = createColumnTaxProvider();
-  const submission = await provider.submit({
-    snapshot,
-    illustrativeResult: result,
-  });
+  const submission = await provider.submit({ snapshot, estimate: result });
   return { result, submission };
 }
