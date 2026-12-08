@@ -4,6 +4,13 @@ node_modules/
 # Next.js build output
 .next/
 out/
+*.tsbuildinfo
+
+# package build output
+dist/
+
+# turborepo
+.turbo/
 
 # env files
 .env*
