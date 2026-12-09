@@ -1,19 +1,15 @@
 import type { Config } from "tailwindcss";
+import flowbite from "flowbite-react/tailwind";
 
 const config: Config = {
-  content: ["./app/**/*.{js,ts,jsx,tsx,mdx}"],
-  corePlugins: {
-    preflight: false,
-  },
+  content: [
+    "./app/**/*.{js,ts,jsx,tsx,mdx}",
+    flowbite.content({ base: "../../" }),
+  ],
   theme: {
-    extend: {
-      fontFamily: {
-        sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
-        serif: ["var(--font-serif)", "Georgia", "serif"],
-      },
-    },
+    extend: {},
   },
-  plugins: [],
+  plugins: [flowbite.plugin()],
 };
 
 export default config;

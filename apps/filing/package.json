@@ -9,12 +9,12 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
-    "@blueprintjs/core": "6.24.0",
-    "@blueprintjs/icons": "6.17.0",
     "@filex/calc-engine": "*",
     "@filex/efile-adapters": "*",
     "@filex/tax-schemas": "*",
     "@hookform/resolvers": "3.9.1",
+    "flowbite": "2.5.1",
+    "flowbite-react": "0.10.2",
     "next": "14.2.3",
     "react": "18.3.1",
     "react-dom": "18.3.1",

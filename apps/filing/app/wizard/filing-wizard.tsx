@@ -5,18 +5,16 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  Alert,
+  Badge,
   Button,
-  Callout,
   Card,
-  Elevation,
   FileInput,
-  FormGroup,
-  H1,
-  HTMLSelect,
-  InputGroup,
-  Intent,
-  NumericInput,
-} from "@blueprintjs/core";
+  HelperText,
+  Label,
+  Select,
+  TextInput,
+} from "flowbite-react";
 import {
   returnSnapshotSchema,
   TAX_YEAR,
@@ -91,11 +89,6 @@ interface AttachedW2 {
   size: number;
 }
 
-const STATUS_OPTIONS = [
-  { value: "single", label: "Single" },
-  { value: "married_filing_jointly", label: "Married filing jointly" },
-];
-
 function money(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -113,14 +106,20 @@ function statusLabel(status: HouseholdForm["filingStatus"]): string {
   return status === "single" ? "Single" : "Married filing jointly";
 }
 
+function numberChange(value: string): number {
+  if (value.trim() === "") return 0;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 function Disclaimer() {
   return (
-    <Callout intent={Intent.WARNING} icon="warning-sign" title={WAGE_ONLY_LABEL}>
-      Not tax advice and not filed with the IRS. Tax year {TAX_YEAR}, federal
-      wages only, for single or married filing jointly. No credits and no other
-      income. Do not enter a Social Security number. Nothing on this page is
-      transmitted.
-    </Callout>
+    <Alert color="warning">
+      <span className="font-semibold">{WAGE_ONLY_LABEL}</span> Not tax advice
+      and not filed with the IRS. Tax year {TAX_YEAR}, federal wages only, for
+      single or married filing jointly. No credits and no other income. Do not
+      enter a Social Security number. Nothing on this page is transmitted.
+    </Alert>
   );
 }
 
@@ -175,30 +174,38 @@ export function FilingWizard() {
   };
 
   return (
-    <div className="filing-page">
-      <header className="filing-header">
+    <main className="mx-auto min-h-screen max-w-3xl px-4 py-8 sm:px-6">
+      <header className="mb-6 flex items-center justify-between gap-4">
         <div>
-          <strong>Filex</strong>
-          <div className="bp6-text-muted">Consumer filing sample</div>
+          <p className="text-xl font-semibold text-gray-900">Filex</p>
+          <p className="text-sm text-gray-500">Consumer filing sample</p>
         </div>
-        <span className="bp6-tag bp6-large">TY{TAX_YEAR} · Federal</span>
+        <Badge color="gray" size="sm">
+          TY{TAX_YEAR} · Federal
+        </Badge>
       </header>
 
-      <ol className="filing-steps">
+      <ol className="mb-6 grid grid-cols-6 gap-2 text-center text-xs">
         {STEPS.map((label, index) => (
           <li key={label} aria-current={index === step ? "step" : undefined}>
             <span
-              className={`filing-step-bar${index <= step ? " is-reached" : ""}`}
+              className={`mb-1 block h-1 rounded-full ${
+                index <= step ? "bg-blue-600" : "bg-gray-200"
+              }`}
             />
-            <span className={index === step ? undefined : "bp6-text-muted"}>
-              <strong>{label}</strong>
+            <span
+              className={
+                index === step ? "font-semibold text-gray-900" : "text-gray-500"
+              }
+            >
+              {label}
             </span>
           </li>
         ))}
       </ol>
 
-      <Card elevation={Elevation.ONE}>
-        <div style={{ display: "grid", gap: 16 }}>
+      <Card>
+        <div className="flex flex-col gap-5">
           <Disclaimer />
           {step === 0 && <WelcomeStep onContinue={() => setStep(1)} />}
           {step === 1 && (
@@ -260,20 +267,24 @@ export function FilingWizard() {
           )}
         </div>
       </Card>
-    </div>
+    </main>
   );
 }
 
 function WelcomeStep({ onContinue }: { onContinue: () => void }) {
   return (
-    <section>
-      <H1>A sample federal return</H1>
-      <p className="bp6-running-text">
-        Walk through tax year {TAX_YEAR} with one W-2. The refund or balance
-        due is a {WAGE_ONLY_LABEL} The submit step builds a Column Tax payload
-        and does not file anything.
-      </p>
-      <ul className="bp6-running-text">
+    <section className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">
+          A sample federal return
+        </h1>
+        <p className="mt-2 text-gray-600">
+          Walk through tax year {TAX_YEAR} with one W-2. The refund or balance
+          due is a {WAGE_ONLY_LABEL} The submit step builds a Column Tax payload
+          and does not file anything.
+        </p>
+      </div>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-gray-700">
         <li>No account and no Social Security number.</li>
         <li>
           A W-2 file stays in this browser as a name and size only. Extraction
@@ -281,9 +292,8 @@ function WelcomeStep({ onContinue }: { onContinue: () => void }) {
         </li>
         <li>Federal only. States, schedules, and MeF come later.</li>
       </ul>
-      <div className="filing-actions">
-        <span />
-        <Button intent={Intent.PRIMARY} rightIcon="arrow-right" onClick={onContinue}>
+      <div className="flex justify-end">
+        <Button color="blue" onClick={onContinue}>
           Start sample
         </Button>
       </div>
@@ -310,57 +320,60 @@ function HouseholdStep({
   });
 
   return (
-    <form onSubmit={handleSubmit(onContinue)} noValidate>
-      <H1>Household</H1>
-      <p className="bp6-text-muted">
-        This estimate supports single and married filing jointly. Dependents
-        are recorded and not used. No credits are applied.
-      </p>
-      <FormGroup
-        label="Filing status"
-        intent={errors.filingStatus ? Intent.DANGER : Intent.NONE}
-        helperText={errors.filingStatus?.message}
-      >
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onContinue)} noValidate>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Household</h1>
+        <p className="mt-2 text-sm text-gray-600">
+          This estimate supports single and married filing jointly. Dependents
+          are recorded and not used. No credits are applied.
+        </p>
+      </div>
+      <div>
+        <Label htmlFor="filing-status" value="Filing status" />
         <Controller
           name="filingStatus"
           control={control}
           render={({ field }) => (
-            <HTMLSelect
-              fill
+            <Select
+              id="filing-status"
+              color={errors.filingStatus ? "failure" : "gray"}
               value={field.value}
-              options={STATUS_OPTIONS}
               onChange={(event) => field.onChange(event.target.value)}
-            />
+            >
+              <option value="single">Single</option>
+              <option value="married_filing_jointly">
+                Married filing jointly
+              </option>
+            </Select>
           )}
         />
-      </FormGroup>
-      <FormGroup
-        label="Dependents"
-        helperText={
-          errors.dependentCount?.message ??
-          "Not used in this wage-only estimate."
-        }
-        intent={errors.dependentCount ? Intent.DANGER : Intent.NONE}
-      >
+        {errors.filingStatus && (
+          <HelperText color="failure">{errors.filingStatus.message}</HelperText>
+        )}
+      </div>
+      <div>
+        <Label htmlFor="dependents" value="Dependents" />
         <Controller
           name="dependentCount"
           control={control}
           render={({ field }) => (
-            <NumericInput
-              fill
+            <TextInput
+              id="dependents"
+              type="number"
               min={0}
               max={15}
-              minorStepSize={1}
-              majorStepSize={1}
+              step={1}
+              color={errors.dependentCount ? "failure" : "gray"}
               value={field.value}
-              onValueChange={(value) =>
-                field.onChange(Number.isFinite(value) ? value : 0)
-              }
-              buttonPosition="right"
+              onChange={(event) => field.onChange(numberChange(event.target.value))}
             />
           )}
         />
-      </FormGroup>
+        <HelperText color={errors.dependentCount ? "failure" : "gray"}>
+          {errors.dependentCount?.message ??
+            "Not used in this wage-only estimate."}
+        </HelperText>
+      </div>
       <FormNav onBack={onBack} continueLabel="Continue to W-2" />
     </form>
   );
@@ -385,78 +398,82 @@ function W2Step({
   });
 
   return (
-    <form onSubmit={handleSubmit(onContinue)} noValidate>
-      <H1>Sample W-2</H1>
-      <p className="bp6-text-muted">
-        One wage statement, federal boxes only. Use a fictional employer name.
-        Do not type a Social Security number.
-      </p>
-      <FormGroup
-        label="Employer name"
-        labelFor="employer-name"
-        intent={errors.employerName ? Intent.DANGER : Intent.NONE}
-        helperText={errors.employerName?.message}
-      >
+    <form className="flex flex-col gap-4" onSubmit={handleSubmit(onContinue)} noValidate>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Sample W-2</h1>
+        <p className="mt-2 text-sm text-gray-600">
+          One wage statement, federal boxes only. Use a fictional employer name.
+          Do not type a Social Security number.
+        </p>
+      </div>
+      <div>
+        <Label htmlFor="employer-name" value="Employer name" />
         <Controller
           name="employerName"
           control={control}
           render={({ field }) => (
-            <InputGroup
+            <TextInput
               id="employer-name"
-              fill
+              color={errors.employerName ? "failure" : "gray"}
               value={field.value}
               onChange={(event) => field.onChange(event.target.value)}
-              intent={errors.employerName ? Intent.DANGER : Intent.NONE}
             />
           )}
         />
-      </FormGroup>
-      <FormGroup
-        label="Wages"
-        intent={errors.wages ? Intent.DANGER : Intent.NONE}
-        helperText={errors.wages?.message}
-      >
-        <Controller
-          name="wages"
-          control={control}
-          render={({ field }) => (
-            <NumericInput
-              fill
-              min={0}
-              minorStepSize={0.01}
-              majorStepSize={1000}
-              value={field.value}
-              onValueChange={(value) =>
-                field.onChange(Number.isFinite(value) ? value : 0)
-              }
-              buttonPosition="right"
-            />
+        {errors.employerName && (
+          <HelperText color="failure">{errors.employerName.message}</HelperText>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="wages" value="Wages" />
+          <Controller
+            name="wages"
+            control={control}
+            render={({ field }) => (
+              <TextInput
+                id="wages"
+                type="number"
+                min={0}
+                step={0.01}
+                color={errors.wages ? "failure" : "gray"}
+                value={field.value}
+                onChange={(event) =>
+                  field.onChange(numberChange(event.target.value))
+                }
+              />
+            )}
+          />
+          {errors.wages && (
+            <HelperText color="failure">{errors.wages.message}</HelperText>
           )}
-        />
-      </FormGroup>
-      <FormGroup
-        label="Federal income tax withheld"
-        intent={errors.federalWithholding ? Intent.DANGER : Intent.NONE}
-        helperText={errors.federalWithholding?.message}
-      >
-        <Controller
-          name="federalWithholding"
-          control={control}
-          render={({ field }) => (
-            <NumericInput
-              fill
-              min={0}
-              minorStepSize={0.01}
-              majorStepSize={100}
-              value={field.value}
-              onValueChange={(value) =>
-                field.onChange(Number.isFinite(value) ? value : 0)
-              }
-              buttonPosition="right"
-            />
+        </div>
+        <div>
+          <Label htmlFor="withholding" value="Federal income tax withheld" />
+          <Controller
+            name="federalWithholding"
+            control={control}
+            render={({ field }) => (
+              <TextInput
+                id="withholding"
+                type="number"
+                min={0}
+                step={0.01}
+                color={errors.federalWithholding ? "failure" : "gray"}
+                value={field.value}
+                onChange={(event) =>
+                  field.onChange(numberChange(event.target.value))
+                }
+              />
+            )}
+          />
+          {errors.federalWithholding && (
+            <HelperText color="failure">
+              {errors.federalWithholding.message}
+            </HelperText>
           )}
-        />
-      </FormGroup>
+        </div>
+      </div>
       <FormNav onBack={onBack} continueLabel="Continue to document" />
     </form>
   );
@@ -474,51 +491,52 @@ function DocumentStep({
   onContinue: () => void;
 }) {
   return (
-    <section>
-      <H1>W-2 file</H1>
-      <p className="bp6-text-muted">
-        Optional. Choosing a file keeps its name and size in this browser tab
-        only. The bytes are not read, not parsed, and not uploaded.
-      </p>
-      <Callout intent={Intent.PRIMARY} icon="info-sign">
-        Extraction not connected.
-      </Callout>
-      <FormGroup label="Attach a sample W-2" style={{ marginTop: 12 }}>
+    <section className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">W-2 file</h1>
+        <p className="mt-2 text-sm text-gray-600">
+          Optional. Choosing a file keeps its name and size in this browser tab
+          only. The bytes are not read, not parsed, and not uploaded.
+        </p>
+      </div>
+      <Alert color="info">
+        <span className="font-semibold">Extraction not connected.</span>
+      </Alert>
+      <div>
+        <Label htmlFor="w2-file" value="Attach a sample W-2" />
         <FileInput
-          text={attachment ? attachment.name : "Choose a file…"}
-          buttonText="Browse"
-          hasSelection={attachment !== null}
-          fill
-          inputProps={{
-            accept: ".pdf,.png,.jpg,.jpeg,.webp",
-            onChange: (event) => {
-              const file = event.currentTarget.files?.[0];
-              if (!file) {
-                onAttach(null);
-                return;
-              }
-              onAttach({ name: file.name, size: file.size });
-              event.currentTarget.value = "";
-            },
+          id="w2-file"
+          accept=".pdf,.png,.jpg,.jpeg,.webp"
+          helperText="Only the file name and size are kept."
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (!file) {
+              onAttach(null);
+              return;
+            }
+            onAttach({ name: file.name, size: file.size });
+            event.target.value = "";
           }}
         />
-      </FormGroup>
+      </div>
       {attachment && (
-        <Callout icon="document">
-          {attachment.name} · {formatBytes(attachment.size)}. Kept in memory
-          only. Extraction not connected.
-          <div style={{ marginTop: 8 }}>
-            <Button small onClick={() => onAttach(null)}>
+        <Alert color="gray">
+          <span className="font-medium">{attachment.name}</span>
+          {" · "}
+          {formatBytes(attachment.size)}. Kept in memory only. Extraction not
+          connected.
+          <div className="mt-3">
+            <Button color="light" size="xs" onClick={() => onAttach(null)}>
               Remove
             </Button>
           </div>
-        </Callout>
+        </Alert>
       )}
-      <div className="filing-actions">
-        <Button icon="arrow-left" onClick={onBack}>
+      <div className="flex items-center justify-between gap-3">
+        <Button color="light" onClick={onBack}>
           Back
         </Button>
-        <Button intent={Intent.PRIMARY} rightIcon="arrow-right" onClick={onContinue}>
+        <Button color="blue" onClick={onContinue}>
           Review estimate
         </Button>
       </div>
@@ -545,25 +563,25 @@ function ReviewStep({
 }) {
   const owed = estimate.refundOrAmountDue < 0;
   const headline = owed ? "Amount due" : "Refund";
-  const w2 = snapshot.w2s[0];
+  const form = snapshot.w2s[0];
 
   return (
-    <section>
-      <H1>Review</H1>
-      <Callout intent={Intent.WARNING} icon="warning-sign">
-        {estimate.label} Ordinary 2024 brackets on wages after the standard
-        deduction. No credits and no other income.
-      </Callout>
-      <dl className="filing-facts" style={{ marginTop: 12 }}>
-        <Fact
-          label="Filing status"
-          value={statusLabel(estimate.filingStatus)}
-        />
+    <section className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Review</h1>
+      </div>
+      <Alert color="warning">
+        <span className="font-semibold">{estimate.label}</span> Ordinary 2024
+        brackets on wages after the standard deduction. No credits and no other
+        income.
+      </Alert>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <Fact label="Filing status" value={statusLabel(estimate.filingStatus)} />
         <Fact
           label="Dependents (not used)"
           value={String(snapshot.dependentCount)}
         />
-        <Fact label="Employer" value={w2.employerName} />
+        <Fact label="Employer" value={form.employerName} />
         <Fact label="Wages" value={money(estimate.totalWages)} />
         <Fact label="Withholding" value={money(estimate.federalWithholding)} />
         <Fact
@@ -573,38 +591,27 @@ function ReviewStep({
         <Fact label="Taxable income" value={money(estimate.taxableIncome)} />
         <Fact label="Income tax" value={money(estimate.incomeTax)} />
       </dl>
-      <Callout
-        intent={owed ? Intent.WARNING : Intent.SUCCESS}
-        icon={owed ? "dollar" : "tick-circle"}
-        title={headline}
-        style={{ marginTop: 12 }}
-      >
-        <div className="filing-amount">
+      <Alert color={owed ? "warning" : "success"}>
+        <span className="font-semibold">{headline}</span>
+        <p className="mt-1 text-3xl font-semibold">
           {money(Math.abs(estimate.refundOrAmountDue))}
-        </div>
-        Tax minus federal withholding. {WAGE_ONLY_LABEL}
-      </Callout>
-      <p className="bp6-text-muted">
+        </p>
+        <p className="mt-1 text-sm">
+          Tax minus federal withholding. {WAGE_ONLY_LABEL}
+        </p>
+      </Alert>
+      <p className="text-sm text-gray-600">
         {attachment
           ? `Attached file (name and size only): ${attachment.name}, ${formatBytes(attachment.size)}.`
           : "No W-2 file attached."}{" "}
         Extraction not connected.
       </p>
-      {error && (
-        <Callout intent={Intent.DANGER} icon="error">
-          {error}
-        </Callout>
-      )}
-      <div className="filing-actions">
-        <Button icon="arrow-left" onClick={onBack}>
+      {error && <Alert color="failure">{error}</Alert>}
+      <div className="flex items-center justify-between gap-3">
+        <Button color="light" onClick={onBack}>
           Back
         </Button>
-        <Button
-          intent={Intent.PRIMARY}
-          rightIcon="arrow-right"
-          loading={submitting}
-          onClick={onSubmit}
-        >
+        <Button color="blue" isProcessing={submitting} onClick={onSubmit}>
           Submit sample
         </Button>
       </div>
@@ -627,17 +634,23 @@ function SubmitStep({
   const payload = submission.payload;
 
   return (
-    <section>
-      <H1>Not transmitted</H1>
-      <Callout intent={Intent.DANGER} icon="offline" title={submission.message}>
-        A payload was built in memory from the sample snapshot. It has no
-        Social Security number field. Column Tax is not connected, so it was
-        not sent.
-      </Callout>
-      <dl className="filing-facts" style={{ marginTop: 12 }}>
+    <section className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold text-gray-900">Not transmitted</h1>
+      <Alert color="failure">
+        <span className="font-semibold">{submission.message}</span>
+        <p className="mt-1">
+          A payload was built in memory from the sample snapshot. It has no
+          Social Security number field. Column Tax is not connected, so it was
+          not sent.
+        </p>
+      </Alert>
+      <dl className="grid gap-3 sm:grid-cols-2">
         <Fact label="Partner" value="Column Tax" />
         <Fact label="Status" value={submission.status} />
-        <Fact label="Transmitted" value={submission.transmitted ? "Yes" : "No"} />
+        <Fact
+          label="Transmitted"
+          value={submission.transmitted ? "Yes" : "No"}
+        />
         <Fact
           label={owed ? "Amount due" : "Refund"}
           value={money(Math.abs(estimate.refundOrAmountDue))}
@@ -652,15 +665,15 @@ function SubmitStep({
           </>
         )}
       </dl>
-      <p className="bp6-text-muted">
+      <p className="text-sm text-gray-600">
         Direct IRS MeF filing, as an electronic return originator, is a later
         phase. {WAGE_ONLY_LABEL}
       </p>
-      <div className="filing-actions">
-        <Button icon="arrow-left" onClick={onBack}>
+      <div className="flex items-center justify-between gap-3">
+        <Button color="light" onClick={onBack}>
           Back to review
         </Button>
-        <Button intent={Intent.PRIMARY} onClick={onRestart}>
+        <Button color="blue" onClick={onRestart}>
           Start over
         </Button>
       </div>
@@ -670,9 +683,11 @@ function SubmitStep({
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="filing-fact">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
+    <div className="rounded-lg bg-gray-50 px-3 py-2">
+      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">
+        {label}
+      </dt>
+      <dd className="font-semibold text-gray-900">{value}</dd>
     </div>
   );
 }
@@ -685,11 +700,11 @@ function FormNav({
   continueLabel: string;
 }) {
   return (
-    <div className="filing-actions">
-      <Button icon="arrow-left" type="button" onClick={onBack}>
+    <div className="flex items-center justify-between gap-3">
+      <Button color="light" type="button" onClick={onBack}>
         Back
       </Button>
-      <Button intent={Intent.PRIMARY} rightIcon="arrow-right" type="submit">
+      <Button color="blue" type="submit">
         {continueLabel}
       </Button>
     </div>
