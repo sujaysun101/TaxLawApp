@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"/><title>Sources — TaxLaw research</title></head>
+<body style="font-family: system-ui, sans-serif; margin: 2rem;">
+<h1>Sources</h1>
+<p>Research assistance only. Nothing here is legal advice.</p>
+<form method="get">
+    <input type="search" name="q" value="{{ q }}" placeholder="Search sources"/>
+    <button type="submit">Search</button>
+</form>
+<ul>
+    {% for source in sources %}
+    <li><a href="{% url 'source_detail' source.id %}">{{ source.citation }}</a> — {{ source.title }}</li>
+    {% empty %}
+    <li>No sources found.</li>
+    {% endfor %}
+</ul>
+</body>
+</html>
