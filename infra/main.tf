@@ -13,5 +13,5 @@ variable "max_instances" {
 }
 
 output "service_name" {
-  value = "filex-tax-calc"
+  value = "cato-tax-calc"
 }

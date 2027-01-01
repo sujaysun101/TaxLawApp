@@ -1,4 +1,6 @@
-# Filex
+# Cato *(formerly `TaxLawApp` / Filex)*
+
+> **Practitioner-support notice:** Cato supports tax research and deterministic TY2024 wage-only estimates (no SSN fields stored). It does not replace licensed CPA, EA, or legal tax advice, and does not file returns.
 
 Turborepo for two apps:
 

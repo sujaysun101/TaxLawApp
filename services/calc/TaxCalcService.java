@@ -77,6 +77,6 @@ public class TaxCalcService {
     }
 
     public static void main(String[] args) {
-        System.out.println("{\"service\":\"filex-tax-calc\",\"tax_year\":2024,\"status\":\"ready\"}");
+        System.out.println("{\"service\":\"cato-tax-calc\",\"tax_year\":2024,\"status\":\"ready\"}");
     }
 }
